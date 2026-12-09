@@ -3,7 +3,7 @@
   const shared = Object.freeze({
     phone: '0789 817 917',
     phoneTwo: '0706 258 687',
-    address: 'Kadoke, Wakiso, Uganda',
+    address: 'Katooke, Wakiso, Uganda',
     postalAddress: 'P.O. Box 223855',
     email: 'godisablehelp@gmail.com',
     emailTwo: 'davidkato802@gmail.com',

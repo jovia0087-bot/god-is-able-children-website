@@ -16,7 +16,7 @@ The client explicitly confirmed that the organisation's contact details are the 
 
 - Phone: 0789817917, displayed as 0789 817 917, linked as +256789817917.
 - Phone: 0706258687, displayed as 0706 258 687, linked as +256706258687. The client supplied a clearer photograph on 9 December 2026 showing this uncrossed number above an older crossed-out entry.
-- Location: Kadoke, Wakiso, Uganda.
+- Location: Katooke, Wakiso, Uganda.
 - Postal address: P.O. Box 223855.
 - Email contacts: godisablehelp@gmail.com and davidkato802@gmail.com. The former was shown in the client’s screenshot supplied on 9 December 2026. This supersedes the earlier incomplete typed email. The latter was supplied in the client’s subsequent contact update.
 
@@ -27,7 +27,7 @@ These are used for organisation, school, and Help Centre enquiries. The previous
 - Motto: “God is able, education for every child.”
 - Core values: Respect, God-fearing, Integrity, Caring, Excellence, and Honesty.
 
-The clearer original photograph corrected the earlier location transcription from Kaboke to Kadoke and resolved the corrected value as Caring.
+The client subsequently confirmed the location spelling as Katooke, Wakiso, Uganda. This client correction supersedes the earlier handwritten transcriptions. The corrected school value is Caring.
 
 ## Limits of the supplied information
 

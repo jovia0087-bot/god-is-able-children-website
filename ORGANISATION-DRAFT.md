@@ -4,7 +4,7 @@ Draft for the client to review. The background reflects the client's statement t
 
 ## Proposed website background
 
-God Is Able Help Children Uganda Ltd is a community-focused organisation based in Kadoke, Wakiso, Uganda.
+God Is Able Help Children Uganda Ltd is a community-focused organisation based in Katooke, Wakiso, Uganda.
 
 Our purpose is to bring people together around children’s learning, family wellbeing, and practical community support. We support God Is Able Community Junior School & Day Care and are developing our wider Help Centre as a place for families to ask about support.
 
@@ -26,7 +26,7 @@ A caring community where every child is valued, has opportunities to learn, and 
 
 Parents and caregivers can contact the organisation about God Is Able Community Junior School & Day Care, including admissions, classes, day care arrangements, and the information needed before making school arrangements.
 
-The school and the organisation share 0789 817 917, Kadoke, Wakiso, Uganda, and P.O. Box 223855. Do not invent classes, fees, ages, opening hours, enrolment places, or teaching staff.
+The school and the organisation share 0789 817 917, Katooke, Wakiso, Uganda, and P.O. Box 223855. Do not invent classes, fees, ages, opening hours, enrolment places, or teaching staff.
 
 ### Family and community support enquiries
 

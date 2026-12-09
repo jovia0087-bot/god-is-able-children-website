@@ -29,7 +29,7 @@ Shared presentation lives in `styles.css`; shared behaviour is in `script.js`. E
 - Core values: Respect, God-fearing, Integrity, Caring, Excellence, and Honesty.
 - Phone contact: **0789 817 917**, dialled as **+256789817917**, also available on WhatsApp.
 - Phone contact: **0706 258 687**, dialled as **+256706258687**, from the client’s clearer phone-number photograph.
-- Shared location: **Kadoke, Wakiso, Uganda**.
+- Shared location: **Katooke, Wakiso, Uganda**.
 - Shared postal address: **P.O. Box 223855**.
 - Email contacts: **godisablehelp@gmail.com** and **davidkato802@gmail.com**. Both were supplied by the client. Neither is labelled as an alternative.
 - Shared contact availability: **24/7**, confirmed by the client. This is not a school timetable or an unrestricted visiting schedule.
