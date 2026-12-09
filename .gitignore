@@ -1,0 +1,13 @@
+# Local preview screenshots and temporary files
+previews/
+*.zip
+.DS_Store
+Thumbs.db
+*.log
+
+# Local credentials and dependencies
+.env
+.env.*
+!.env.example
+node_modules/
+__pycache__/
