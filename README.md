@@ -37,4 +37,4 @@ God Is Able Community Junior School & Day Care is the organisation’s education
 
 Open `index.html` in a browser. No build or installation is required.
 
-The website uses HTML, CSS, and JavaScript. Visitors can review an enquiry on the Contact page, then send it directly to godisablehelp@gmail.com through FormSubmit. The Home page includes Bible verses about faith, love, and children’s care.
+The website uses HTML, CSS, and JavaScript. Visitors can use WhatsApp, phone, or email, or send a short message to godisablehelp@gmail.com from the Contact page. Form submission and confirmation stay on the website. The Home page includes Bible verses about faith, love, and children’s care.

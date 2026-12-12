@@ -402,6 +402,22 @@ html, body, main, section, article, .site-header, .site-footer { background-colo
 .contact-card p:last-child { margin-bottom: 0; }
 .contact-card .button { margin-top: auto; }
 .contact-layout { position: relative; }
+.direct-phone-numbers { font-size: 1.2rem !important; font-weight: 700; }
+.direct-phone-numbers [data-contact] { display: block; }
+.direct-phone-numbers [data-contact] + [data-contact] { margin-top: .4rem; }
+.contact-location { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; padding-block: 1.8rem; border-block: 1px solid var(--line); }
+.contact-location h2 { font-size: 1.6rem; }
+.contact-location p { margin-bottom: 0; }
+.contact-location address { align-self: center; font-style: normal; }
+.simple-enquiry .enquiry-fields { display: grid; gap: 1.2rem; }
+.simple-enquiry .enquiry-fields > div { margin: 0; }
+.simple-enquiry .form-trap { display: none; }
+.simple-enquiry .form-privacy { margin: 0; }
+.form-status { max-width: 48rem; margin-top: 1.3rem; padding: 1rem 1.2rem; border-left: 3px solid var(--yellow); font-weight: 600; background: var(--white); }
+.form-fallback { max-width: 48rem; margin-top: 1rem; }
+@media (max-width: 720px) {
+  .contact-location { grid-template-columns: 1fr; gap: 1rem; }
+}
 .anchor-target { position: absolute; top: 0; width: 0; height: 0; }
 .enquiry-panel { border-color: var(--line); }
 .enquiry-panel > h3 { font-size: 1.5rem; }

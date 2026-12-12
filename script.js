@@ -83,16 +83,20 @@
       element.replaceChildren(makeLink(`mailto:${address}`, address));
     });
   }
+  document.querySelectorAll('[data-email-link]').forEach((link) => {
+    const address = text(config.enquiryEmail || config.email);
+    if (validEmail(address)) link.href = `mailto:${address}`;
+  });
   const topics = {
-    general: ['General enquiry', 'How can we help?', 'Call our shared numbers to discuss the school, wider support, or a way to get involved.'],
-    programs: ['Our work', 'Ask about our work.', 'The organisation supports the school and wider Help Centre work. Call our shared numbers to discuss your enquiry.'],
-    school: ['School & Day Care', 'School and day care enquiries.', 'Call the organisation’s shared numbers to ask about the school, admissions, classes, fees, or day care arrangements.'],
-    'help-centre': ['Family and community support enquiry', 'Help Centre enquiries.', 'Prepare a brief enquiry or call our team to discuss what support is currently available.'],
+    general: ['General enquiry', 'How can we help?', 'Leave an email address or phone number so our team can respond.'],
+    programs: ['Our work', 'Ask about our work.', 'Ask about the school or the wider Help Centre work.'],
+    school: ['School & Day Care', 'School and day care enquiries.', 'Ask about admissions, classes, fees, or day care arrangements.'],
+    'help-centre': ['Family and community support enquiry', 'Help Centre enquiries.', 'Ask what family or community support is currently available.'],
     'learning-support': ['Learning-materials support enquiry', 'Ask about learning materials.', 'Learning-materials assistance is proposed and depends on confirmed needs and available resources. Preparing an enquiry does not guarantee assistance.'],
-    volunteering: ['Volunteering', 'Share your time and skills.', 'Call our team to discuss current volunteering opportunities and the process for getting involved.'],
-    supplies: ['Supplies', 'Help with the right supplies.', 'Call our team to ask about current needs and appropriate collection or delivery arrangements.'],
-    partnerships: ['Partnerships', 'Explore a shared purpose.', 'Call the organisation to discuss a possible partnership supporting the school or wider community work.'],
-    giving: ['Giving', 'Discuss support for our work.', 'Call our team to discuss current needs, how support could be used, and the appropriate arrangements.'],
+    volunteering: ['Volunteering', 'Share your time and skills.', 'Tell us about your time and skills, and ask about current opportunities.'],
+    supplies: ['Supplies', 'Help with the right supplies.', 'Ask about current needs and suitable collection or delivery arrangements.'],
+    partnerships: ['Partnerships', 'Explore a shared purpose.', 'Tell us about a possible partnership supporting the school or community work.'],
+    giving: ['Giving', 'Discuss support for our work.', 'Ask about current needs, how support could be used, and suitable arrangements.'],
   };
   const requested = new URLSearchParams(window.location.search).get('topic');
   const topic = Object.hasOwn(topics, requested) ? requested : 'general';
@@ -106,134 +110,131 @@
   if (form) {
     const fieldset = form.querySelector('.enquiry-fields');
     const nameInput = form.querySelector('#sender-name');
-    const phoneInput = form.querySelector('#sender-phone');
+    const contactInput = form.querySelector('#sender-contact');
     const messageInput = form.querySelector('#enquiry-message');
-    const result = document.querySelector('#prepared-enquiry');
-    const output = document.querySelector('#prepared-message');
-    const copyStatus = result.querySelector('.copy-status');
-    const deliveryForms = result.querySelectorAll('.delivery-form');
-    let preparedText = '';
+    const submitButton = form.querySelector('.send-message-button');
+    const status = form.querySelector('#form-status');
+    const fallback = form.querySelector('#form-fallback');
+    const copyStatus = fallback.querySelector('.copy-status');
+    let sending = false;
 
-    const hideResult = () => {
-      result.hidden = true;
-      output.value = '';
+    function showStatus(message, state) {
+      status.textContent = message;
+      status.dataset.state = state;
+      status.hidden = false;
+    }
+    function clearFeedback() {
+      status.hidden = true;
+      status.textContent = '';
+      delete status.dataset.state;
+      fallback.hidden = true;
       copyStatus.textContent = '';
-      preparedText = '';
-      deliveryForms.forEach((delivery) => delivery.reset());
-    };
-    nameInput.addEventListener('input', () => nameInput.setCustomValidity(''));
-    phoneInput.addEventListener('input', () => phoneInput.setCustomValidity(''));
-    messageInput.addEventListener('input', () => messageInput.setCustomValidity(''));
-    form.addEventListener('input', hideResult);
+    }
+    [nameInput, contactInput, messageInput].forEach((input) => {
+      input.addEventListener('input', () => input.setCustomValidity(''));
+    });
+    form.addEventListener('input', () => {
+      if (!sending) clearFeedback();
+    });
     form.addEventListener('reset', () => {
-      hideResult();
-      nameInput.setCustomValidity('');
-      phoneInput.setCustomValidity('');
-      messageInput.setCustomValidity('');
+      [nameInput, contactInput, messageInput].forEach((input) => input.setCustomValidity(''));
+      if (!sending) clearFeedback();
       setTimeout(() => { if (select) select.value = topic; }, 0);
     });
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (!form.reportValidity()) return;
-      if (text(nameInput.value).length < 2) {
-        nameInput.setCustomValidity('Enter your name using at least two characters.');
+      if (sending || !form.reportValidity()) return;
+      if (!text(nameInput.value)) {
+        nameInput.setCustomValidity('Please enter your name.');
         nameInput.reportValidity();
         return;
       }
-      if (!dialNumber(phoneInput.value)) {
-        phoneInput.setCustomValidity('Enter a valid phone number using digits and an optional country code.');
-        phoneInput.reportValidity();
+      const replyContact = text(contactInput.value);
+      const replyEmail = validEmail(replyContact) ? replyContact : '';
+      const replyPhone = !replyEmail && dialNumber(replyContact) ? replyContact : '';
+      if (!replyEmail && !replyPhone) {
+        contactInput.setCustomValidity('Enter an email address or phone number where we can reach you.');
+        contactInput.reportValidity();
         return;
       }
-      if (text(messageInput.value).length < 10) {
-        messageInput.setCustomValidity('Enter a brief message of at least ten characters.');
+      if (!text(messageInput.value)) {
+        messageInput.setCustomValidity('Please write your message.');
         messageInput.reportValidity();
         return;
       }
       const fields = new FormData(form);
+      const address = text(config.enquiryEmail || config.email);
+      if (!validEmail(address) || text(fields.get('_honey'))) {
+        showStatus('This message could not be sent. Please contact our team by WhatsApp, email, or phone.', 'error');
+        fallback.hidden = false;
+        return;
+      }
       const selected = fields.get('topic');
       const label = Object.hasOwn(topics, selected) ? topics[selected][0] : topics.general[0];
       const organisation = text(config.organisationName) || 'God Is Able Help Children Uganda Ltd';
-      const lines = [
-        `Enquiry to: ${organisation}`,
-        `Topic: ${label}`,
-        '',
-        `Adult contact name: ${text(fields.get('name'))}`,
-        `Phone: ${text(fields.get('phone'))}`,
-      ];
-      const senderEmail = text(fields.get('email'));
-      const area = text(fields.get('area'));
-      if (senderEmail) lines.push(`Email: ${senderEmail}`);
-      if (area) lines.push(`Village or area: ${area}`);
-      lines.push('', 'Message:', text(fields.get('message')), '', 'Permission to contact about this enquiry: Yes.', '', 'Prepared by the visitor. This message has not been sent automatically.');
-      preparedText = lines.join('\n');
-      output.value = preparedText;
-      deliveryForms.forEach((delivery) => {
-        const address = text(config[delivery.dataset.emailField]);
-        delivery.hidden = !validEmail(address);
-        if (delivery.hidden) return;
-        delivery.action = `https://formsubmit.co/${address}`;
-        delivery.querySelector('button').textContent = `Send to ${address}`;
-        const values = {
-          name: text(fields.get('name')),
-          phone: text(fields.get('phone')),
-          email: senderEmail,
-          area,
-          topic: label,
-          message: text(fields.get('message')),
-          contact_permission: 'Yes',
-          _subject: label + ' — ' + organisation,
-          _next: text(config.enquiryReturnUrl) || 'https://jovia0087-bot.github.io/god-is-able-children-website/enquiry-sent.html',
-        };
-        Object.entries(values).forEach(([name, value]) => {
-          delivery.elements.namedItem(name).value = value;
-        });
-        delivery.elements.namedItem('email').disabled = !senderEmail;
-      });
-      result.hidden = false;
-      result.focus();
-    });
-    deliveryForms.forEach((delivery) => {
-      delivery.addEventListener('submit', (event) => {
-        if (!preparedText || result.hidden) {
-          event.preventDefault();
-          copyStatus.textContent = 'Review your enquiry before sending it.';
-          return;
-        }
-        const address = text(config[delivery.dataset.emailField]);
-        if (!validEmail(address) || delivery.action !== `https://formsubmit.co/${address}`) {
-          event.preventDefault();
-          copyStatus.textContent = 'Please contact our team by phone while this email option is unavailable.';
-        }
-      });
-    });
-    result.querySelector('.copy-enquiry').addEventListener('click', async () => {
-      if (!preparedText) return;
+      const payload = {
+        name: text(nameInput.value),
+        topic: label,
+        message: text(messageInput.value),
+        contact_permission: 'Yes',
+        _subject: label + ' — ' + organisation,
+        _url: text(config.enquiryFormUrl) || 'https://jovia0087-bot.github.io/god-is-able-children-website/contact.html',
+        _template: 'table',
+        _captcha: 'false',
+        _honey: '',
+      };
+      if (replyEmail) payload.email = replyEmail;
+      else payload.phone = replyPhone;
+      sending = true;
+      fieldset.disabled = true;
+      fallback.hidden = true;
+      copyStatus.textContent = '';
+      submitButton.textContent = 'Sending…';
+      showStatus('Sending your message…', 'sending');
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 30000);
       try {
-        if (!navigator.clipboard || !window.isSecureContext) throw new Error('Clipboard unavailable');
-        await navigator.clipboard.writeText(preparedText);
-        copyStatus.textContent = 'Copied. You can paste this enquiry into a message when you contact the organisation.';
+        const response = await fetch(`https://formsubmit.co/ajax/${address}`, {
+          method: 'POST',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok || !(result.success === true || result.success === 'true')) {
+          throw new Error('Delivery not confirmed');
+        }
+        form.reset();
+        showStatus('Thank you. Your message has been submitted to our team.', 'success');
       } catch {
-        output.focus();
-        output.select();
-        copyStatus.textContent = 'Select and copy the prepared message above, or use Download text copy.';
+        showStatus('We couldn’t confirm that your message was sent. Your details are still here. Please try again or contact us directly.', 'error');
+        fallback.hidden = false;
+      } finally {
+        clearTimeout(timeout);
+        sending = false;
+        fieldset.disabled = false;
+        submitButton.textContent = 'Send message';
       }
     });
-    result.querySelector('.download-enquiry').addEventListener('click', () => {
-      if (!preparedText) return;
-      const file = new Blob([preparedText], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(file);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'god-is-able-enquiry.txt';
-      link.hidden = true;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    fallback.querySelector('.copy-message').addEventListener('click', async () => {
+      const message = [
+        `Name: ${text(nameInput.value)}`,
+        `Contact: ${text(contactInput.value)}`,
+        '',
+        text(messageInput.value),
+      ].join('\n');
+      try {
+        if (!navigator.clipboard || !window.isSecureContext) throw new Error('Clipboard unavailable');
+        await navigator.clipboard.writeText(message);
+        copyStatus.textContent = 'Copied. You can paste your message into WhatsApp or an email.';
+      } catch {
+        messageInput.focus();
+        messageInput.select();
+        copyStatus.textContent = 'Select and copy your message above, then paste it into WhatsApp or an email.';
+      }
     });
-    // Enable the form only after its local preparation behaviour is connected.
     fieldset.disabled = false;
-    form.querySelector('.prepare-enquiry-button').hidden = false;
+    submitButton.hidden = false;
   }
 })();
