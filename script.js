@@ -36,7 +36,7 @@
         menuButton.focus();
       }
     });
-    window.matchMedia('(max-width: 900px)').addEventListener('change', closeMenu);
+    window.matchMedia('(max-width: 1180px)').addEventListener('change', closeMenu);
     document.documentElement.classList.add('js');
   }
   document.querySelectorAll('[data-year]').forEach((element) => {
@@ -190,25 +190,39 @@
       fallback.hidden = true;
       copyStatus.textContent = '';
       submitButton.textContent = 'Sending…';
-      showStatus('Sending your message…', 'sending');
+      showStatus('Sending your message… This can take up to a minute.', 'sending');
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 30000);
+      const timeout = setTimeout(() => controller.abort(), 60000);
       try {
         const response = await fetch(`https://formsubmit.co/ajax/${address}`, {
           method: 'POST',
           credentials: 'omit',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify(payload),
+          headers: { 'Accept': 'application/json' },
+          // Use normal form encoding so cross-origin sending needs no JSON preflight.
+          body: new URLSearchParams(payload),
           signal: controller.signal,
         });
+        if (response.status === 429) {
+          showStatus('The email service is busy. Please wait before trying again, or contact our team directly. Your details are still here.', 'error');
+          fallback.hidden = false;
+          return;
+        }
         const result = await response.json();
+        if (/needs activation|activation required/i.test(String(result.message || ''))) {
+          showStatus('Email delivery needs attention from our team. Please use WhatsApp, phone, or your email app for now. Your details are still here.', 'error');
+          fallback.hidden = false;
+          return;
+        }
         if (!response.ok || !(result.success === true || result.success === 'true')) {
           throw new Error('Delivery not confirmed');
         }
         form.reset();
         showStatus('Thank you. Your message has been submitted to our team.', 'success');
-      } catch {
-        showStatus('We couldn’t confirm that your message was sent. Your details are still here. Please try again or contact us directly.', 'error');
+      } catch (error) {
+        const message = error.name === 'AbortError'
+          ? 'The email service is taking too long to respond. We can’t confirm delivery. Your details are still here; please contact our team directly.'
+          : 'We couldn’t confirm delivery. Your details are still here. Check your connection or contact our team directly.';
+        showStatus(message, 'error');
         fallback.hidden = false;
       } finally {
         clearTimeout(timeout);
