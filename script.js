@@ -111,15 +111,6 @@
   }
   if (select) select.addEventListener('change', updateEnquiryDetails);
   updateEnquiryDetails();
-  const confirmationPage = document.querySelector('[data-enquiry-confirmation]');
-  const receipt = new URLSearchParams(window.location.search).get('receipt');
-  if (confirmationPage && /^[a-z0-9-]{16,80}$/i.test(receipt || '') && 'BroadcastChannel' in window) {
-    try {
-      const channel = new BroadcastChannel('gia-enquiry-confirmation');
-      channel.postMessage({ type: 'enquiry-submitted', receipt });
-      channel.close();
-    } catch { /* The confirmation page remains usable without cross-tab updates. */ }
-  }
   const form = document.querySelector('.contact-form');
   if (form) {
     const nameInput = form.querySelector('#sender-name');
@@ -131,10 +122,7 @@
     const status = form.querySelector('#form-status');
     const fallback = form.querySelector('#form-fallback');
     const copyStatus = fallback.querySelector('.copy-status');
-    const nextInput = form.elements.namedItem('_next');
-    const confirmationUrl = nextInput.value;
     let sending = false;
-    let pendingReceipt = '';
 
     function showStatus(message, state) {
       status.textContent = message;
@@ -150,27 +138,15 @@
     }
     function allowEditing() {
       sending = false;
-      pendingReceipt = '';
       submitButton.disabled = false;
       submitButton.textContent = 'Send message';
       clearFeedback();
-    }
-    // Only the provider's return to our confirmation page acknowledges submission.
-    // A failed request or blocked new tab never clears the visitor's entries.
-    if ('BroadcastChannel' in window) {
-      try {
-        const channel = new BroadcastChannel('gia-enquiry-confirmation');
-        channel.addEventListener('message', (event) => {
-          if (!sending || !pendingReceipt || event.data?.type !== 'enquiry-submitted' || event.data.receipt !== pendingReceipt) return;
-          form.reset();
-          showStatus('Your enquiry has been submitted for email delivery to our team.', 'success');
-        });
-      } catch { /* The visitor can still read the sending result in the new tab. */ }
     }
     [nameInput, phoneInput, emailInput, messageInput].forEach((input) => {
       input.addEventListener('input', () => input.setCustomValidity(''));
     });
     form.addEventListener('input', allowEditing);
+    window.addEventListener('pageshow', allowEditing);
     form.addEventListener('reset', () => {
       [nameInput, phoneInput, emailInput, messageInput].forEach((input) => input.setCustomValidity(''));
       allowEditing();
@@ -217,23 +193,14 @@
       form.action = `https://formsubmit.co/${address}`;
       form.elements.namedItem('_subject').value = label + ' — ' + (text(config.organisationName) || 'God Is Able Help Children Uganda Ltd');
       form.elements.namedItem('_url').value = text(config.enquiryFormUrl) || form.elements.namedItem('_url').defaultValue;
-      pendingReceipt = window.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-      const next = new URL(confirmationUrl);
-      next.searchParams.set('receipt', pendingReceipt);
-      nextInput.value = next.href;
       sending = true;
-      showStatus('Check the new tab for the sending result. Your details remain here until confirmation returns.', 'sending');
-      fallback.hidden = false;
+      showStatus('Sending your message…', 'sending');
       // Let the browser submit all enabled fields. Never disable the fieldset.
       setTimeout(() => {
         if (!sending) return;
         submitButton.disabled = true;
-        submitButton.textContent = 'Check the confirmation tab';
+        submitButton.textContent = 'Sending…';
       }, 0);
-    });
-    fallback.querySelector('.edit-message').addEventListener('click', () => {
-      allowEditing();
-      nameInput.focus();
     });
     fallback.querySelector('.copy-message').addEventListener('click', async () => {
       const message = [
