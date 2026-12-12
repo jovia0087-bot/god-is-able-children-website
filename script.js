@@ -88,11 +88,11 @@
     if (validEmail(address)) link.href = `mailto:${address}`;
   });
   const topics = {
-    general: ['General enquiry', 'How can we help?', 'Leave an email address or phone number so our team can respond.'],
+    general: ['General enquiry', 'Write your enquiry.', 'Tell us about your enquiry and how to reach you. Email and village or area are optional.'],
     programs: ['Our work', 'Ask about our work.', 'Ask about the school or the wider Help Centre work.'],
     school: ['School & Day Care', 'School and day care enquiries.', 'Ask about admissions, classes, fees, or day care arrangements.'],
     'help-centre': ['Family and community support enquiry', 'Help Centre enquiries.', 'Ask what family or community support is currently available.'],
-    'learning-support': ['Learning-materials support enquiry', 'Ask about learning materials.', 'Learning-materials assistance is proposed and depends on confirmed needs and available resources. Preparing an enquiry does not guarantee assistance.'],
+    'learning-support': ['Learning-materials support enquiry', 'Ask about learning materials.', 'Learning-materials assistance is proposed and depends on confirmed needs and available resources. Sending an enquiry does not guarantee assistance.'],
     volunteering: ['Volunteering', 'Share your time and skills.', 'Tell us about your time and skills, and ask about current opportunities.'],
     supplies: ['Supplies', 'Help with the right supplies.', 'Ask about current needs and suitable collection or delivery arrangements.'],
     partnerships: ['Partnerships', 'Explore a shared purpose.', 'Tell us about a possible partnership supporting the school or community work.'],
@@ -104,13 +104,20 @@
   if (select) select.value = topic;
   const heading = document.querySelector('[data-enquiry-heading]');
   const description = document.querySelector('[data-enquiry-description]');
-  if (heading) heading.textContent = topics[topic][1];
-  if (description) description.textContent = topics[topic][2];
+  function updateEnquiryDetails() {
+    const selected = select && Object.hasOwn(topics, select.value) ? select.value : topic;
+    if (heading) heading.textContent = topics[selected][1];
+    if (description) description.textContent = topics[selected][2];
+  }
+  if (select) select.addEventListener('change', updateEnquiryDetails);
+  updateEnquiryDetails();
   const form = document.querySelector('.contact-form');
   if (form) {
     const fieldset = form.querySelector('.enquiry-fields');
     const nameInput = form.querySelector('#sender-name');
-    const contactInput = form.querySelector('#sender-contact');
+    const phoneInput = form.querySelector('#sender-phone');
+    const emailInput = form.querySelector('#sender-email');
+    const areaInput = form.querySelector('#sender-area');
     const messageInput = form.querySelector('#enquiry-message');
     const submitButton = form.querySelector('.send-message-button');
     const status = form.querySelector('#form-status');
@@ -130,16 +137,19 @@
       fallback.hidden = true;
       copyStatus.textContent = '';
     }
-    [nameInput, contactInput, messageInput].forEach((input) => {
+    [nameInput, phoneInput, emailInput, messageInput].forEach((input) => {
       input.addEventListener('input', () => input.setCustomValidity(''));
     });
     form.addEventListener('input', () => {
       if (!sending) clearFeedback();
     });
     form.addEventListener('reset', () => {
-      [nameInput, contactInput, messageInput].forEach((input) => input.setCustomValidity(''));
+      [nameInput, phoneInput, emailInput, messageInput].forEach((input) => input.setCustomValidity(''));
       if (!sending) clearFeedback();
-      setTimeout(() => { if (select) select.value = topic; }, 0);
+      setTimeout(() => {
+        if (select) select.value = topic;
+        updateEnquiryDetails();
+      }, 0);
     });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -149,12 +159,16 @@
         nameInput.reportValidity();
         return;
       }
-      const replyContact = text(contactInput.value);
-      const replyEmail = validEmail(replyContact) ? replyContact : '';
-      const replyPhone = !replyEmail && dialNumber(replyContact) ? replyContact : '';
-      if (!replyEmail && !replyPhone) {
-        contactInput.setCustomValidity('Enter an email address or phone number where we can reach you.');
-        contactInput.reportValidity();
+      const replyPhone = text(phoneInput.value);
+      const replyEmail = text(emailInput.value);
+      if (!dialNumber(replyPhone)) {
+        phoneInput.setCustomValidity('Enter a valid phone number where we can reach you.');
+        phoneInput.reportValidity();
+        return;
+      }
+      if (replyEmail && !validEmail(replyEmail)) {
+        emailInput.setCustomValidity('Enter a valid email address, or leave this field empty.');
+        emailInput.reportValidity();
         return;
       }
       if (!text(messageInput.value)) {
@@ -174,6 +188,7 @@
       const organisation = text(config.organisationName) || 'God Is Able Help Children Uganda Ltd';
       const payload = {
         name: text(nameInput.value),
+        phone: replyPhone,
         topic: label,
         message: text(messageInput.value),
         contact_permission: 'Yes',
@@ -184,7 +199,8 @@
         _honey: '',
       };
       if (replyEmail) payload.email = replyEmail;
-      else payload.phone = replyPhone;
+      const area = text(areaInput.value);
+      if (area) payload.area = area;
       sending = true;
       fieldset.disabled = true;
       fallback.hidden = true;
@@ -234,7 +250,10 @@
     fallback.querySelector('.copy-message').addEventListener('click', async () => {
       const message = [
         `Name: ${text(nameInput.value)}`,
-        `Contact: ${text(contactInput.value)}`,
+        `Phone: ${text(phoneInput.value)}`,
+        ...(text(emailInput.value) ? [`Email: ${text(emailInput.value)}`] : []),
+        ...(text(areaInput.value) ? [`Village or area: ${text(areaInput.value)}`] : []),
+        `Enquiry: ${Object.hasOwn(topics, select.value) ? topics[select.value][0] : topics.general[0]}`,
         '',
         text(messageInput.value),
       ].join('\n');
