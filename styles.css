@@ -48,6 +48,18 @@ p { margin-bottom: 1.15rem; }
 .section-heading h2 { margin-bottom: 0; }
 .section-heading > .text-link { flex-shrink: 0; }
 .section-note { margin: 1.2rem 0 0; max-width: 82ch; font-size: .875rem; }
+.scripture-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.scripture-card { display: flex; flex-direction: column; margin: 0; padding: 1.5rem; border: 1px solid var(--line); border-top: 3px solid var(--yellow); border-radius: 10px; background: var(--white); }
+.scripture-card blockquote { margin: 0 0 1.3rem; font-size: 1.2rem; font-weight: 600; line-height: 1.55; }
+.scripture-card blockquote p { margin: 0; }
+.scripture-card figcaption { display: flex; flex-direction: column; gap: .25rem; margin-top: auto; font-size: .875rem; }
+.scripture-card figcaption a { font-weight: 600; }
+.delivery-options { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .85rem; margin-block: 1.3rem; }
+.delivery-form { max-width: 100%; margin: 0; }
+.delivery-form .button { max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .scripture-grid { grid-template-columns: 1fr; }
+}
 .hero-section { padding-top: 3rem; }
 .hero-layout { display: grid; grid-template-columns: 1fr 1.08fr; align-items: center; gap: 2.5rem; }
 .hero-copy h1 { font-size: clamp(2.65rem, 4vw, 3.25rem); letter-spacing: -.055em; }
@@ -387,7 +399,6 @@ html, body, main, section, article, .site-header, .site-footer { background-colo
 .contact-card [data-contact^="email"] { max-width: 100%; overflow-wrap: anywhere; }
 .contact-numbers [data-contact] { display: block; }
 .contact-numbers [data-contact] + [data-contact] { margin-top: .45rem; }
-.send-email-draft { max-width: 100%; overflow-wrap: anywhere; }
 .contact-card p:last-child { margin-bottom: 0; }
 .contact-card .button { margin-top: auto; }
 .contact-layout { position: relative; }

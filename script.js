@@ -105,11 +105,13 @@
   const form = document.querySelector('.contact-form');
   if (form) {
     const fieldset = form.querySelector('.enquiry-fields');
+    const nameInput = form.querySelector('#sender-name');
     const phoneInput = form.querySelector('#sender-phone');
+    const messageInput = form.querySelector('#enquiry-message');
     const result = document.querySelector('#prepared-enquiry');
     const output = document.querySelector('#prepared-message');
     const copyStatus = result.querySelector('.copy-status');
-    const emailDrafts = result.querySelectorAll('.send-email-draft');
+    const deliveryForms = result.querySelectorAll('.delivery-form');
     let preparedText = '';
 
     const hideResult = () => {
@@ -117,20 +119,35 @@
       output.value = '';
       copyStatus.textContent = '';
       preparedText = '';
+      deliveryForms.forEach((delivery) => delivery.reset());
     };
+    nameInput.addEventListener('input', () => nameInput.setCustomValidity(''));
     phoneInput.addEventListener('input', () => phoneInput.setCustomValidity(''));
+    messageInput.addEventListener('input', () => messageInput.setCustomValidity(''));
     form.addEventListener('input', hideResult);
     form.addEventListener('reset', () => {
       hideResult();
+      nameInput.setCustomValidity('');
       phoneInput.setCustomValidity('');
+      messageInput.setCustomValidity('');
       setTimeout(() => { if (select) select.value = topic; }, 0);
     });
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
+      if (text(nameInput.value).length < 2) {
+        nameInput.setCustomValidity('Enter your name using at least two characters.');
+        nameInput.reportValidity();
+        return;
+      }
       if (!dialNumber(phoneInput.value)) {
         phoneInput.setCustomValidity('Enter a valid phone number using digits and an optional country code.');
         phoneInput.reportValidity();
+        return;
+      }
+      if (text(messageInput.value).length < 10) {
+        messageInput.setCustomValidity('Enter a brief message of at least ten characters.');
+        messageInput.reportValidity();
         return;
       }
       const fields = new FormData(form);
@@ -151,16 +168,44 @@
       lines.push('', 'Message:', text(fields.get('message')), '', 'Permission to contact about this enquiry: Yes.', '', 'Prepared by the visitor. This message has not been sent automatically.');
       preparedText = lines.join('\n');
       output.value = preparedText;
-      emailDrafts.forEach((link) => {
-        const address = text(config[link.dataset.emailField]);
-        link.hidden = !validEmail(address);
-        if (!link.hidden) {
-          link.textContent = `Email ${address}`;
-          link.href = `mailto:${address}?subject=${encodeURIComponent(label + ' — ' + organisation)}&body=${encodeURIComponent(preparedText)}`;
-        }
+      deliveryForms.forEach((delivery) => {
+        const address = text(config[delivery.dataset.emailField]);
+        delivery.hidden = !validEmail(address);
+        if (delivery.hidden) return;
+        delivery.action = `https://formsubmit.co/${address}`;
+        delivery.querySelector('button').textContent = `Send to ${address}`;
+        const values = {
+          name: text(fields.get('name')),
+          phone: text(fields.get('phone')),
+          email: senderEmail,
+          area,
+          topic: label,
+          message: text(fields.get('message')),
+          contact_permission: 'Yes',
+          _subject: label + ' — ' + organisation,
+          _next: text(config.enquiryReturnUrl) || 'https://jovia0087-bot.github.io/god-is-able-children-website/enquiry-sent.html',
+        };
+        Object.entries(values).forEach(([name, value]) => {
+          delivery.elements.namedItem(name).value = value;
+        });
+        delivery.elements.namedItem('email').disabled = !senderEmail;
       });
       result.hidden = false;
       result.focus();
+    });
+    deliveryForms.forEach((delivery) => {
+      delivery.addEventListener('submit', (event) => {
+        if (!preparedText || result.hidden) {
+          event.preventDefault();
+          copyStatus.textContent = 'Review your enquiry before sending it.';
+          return;
+        }
+        const address = text(config[delivery.dataset.emailField]);
+        if (!validEmail(address) || delivery.action !== `https://formsubmit.co/${address}`) {
+          event.preventDefault();
+          copyStatus.textContent = 'Please contact our team by phone while this email option is unavailable.';
+        }
+      });
     });
     result.querySelector('.copy-enquiry').addEventListener('click', async () => {
       if (!preparedText) return;
