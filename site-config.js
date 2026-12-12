@@ -18,6 +18,7 @@
     email: shared.email,
     emailTwo: shared.emailTwo,
     contactAvailability: 'Available 24/7',
+    enquiryEmail: shared.email,
     enquiryReturnUrl: 'https://jovia0087-bot.github.io/god-is-able-children-website/enquiry-sent.html',
     officeHours: '',
     safeguardingEmail: '',
