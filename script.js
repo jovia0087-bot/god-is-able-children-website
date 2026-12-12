@@ -111,9 +111,17 @@
   }
   if (select) select.addEventListener('change', updateEnquiryDetails);
   updateEnquiryDetails();
+  const confirmationPage = document.querySelector('[data-enquiry-confirmation]');
+  const receipt = new URLSearchParams(window.location.search).get('receipt');
+  if (confirmationPage && /^[a-z0-9-]{16,80}$/i.test(receipt || '') && 'BroadcastChannel' in window) {
+    try {
+      const channel = new BroadcastChannel('gia-enquiry-confirmation');
+      channel.postMessage({ type: 'enquiry-submitted', receipt });
+      channel.close();
+    } catch { /* The confirmation page remains usable without cross-tab updates. */ }
+  }
   const form = document.querySelector('.contact-form');
   if (form) {
-    const fieldset = form.querySelector('.enquiry-fields');
     const nameInput = form.querySelector('#sender-name');
     const phoneInput = form.querySelector('#sender-phone');
     const emailInput = form.querySelector('#sender-email');
@@ -123,7 +131,10 @@
     const status = form.querySelector('#form-status');
     const fallback = form.querySelector('#form-fallback');
     const copyStatus = fallback.querySelector('.copy-status');
+    const nextInput = form.elements.namedItem('_next');
+    const confirmationUrl = nextInput.value;
     let sending = false;
+    let pendingReceipt = '';
 
     function showStatus(message, state) {
       status.textContent = message;
@@ -137,115 +148,92 @@
       fallback.hidden = true;
       copyStatus.textContent = '';
     }
+    function allowEditing() {
+      sending = false;
+      pendingReceipt = '';
+      submitButton.disabled = false;
+      submitButton.textContent = 'Send message';
+      clearFeedback();
+    }
+    // Only the provider's return to our confirmation page acknowledges submission.
+    // A failed request or blocked new tab never clears the visitor's entries.
+    if ('BroadcastChannel' in window) {
+      try {
+        const channel = new BroadcastChannel('gia-enquiry-confirmation');
+        channel.addEventListener('message', (event) => {
+          if (!sending || !pendingReceipt || event.data?.type !== 'enquiry-submitted' || event.data.receipt !== pendingReceipt) return;
+          form.reset();
+          showStatus('Your enquiry has been submitted for email delivery to our team.', 'success');
+        });
+      } catch { /* The visitor can still read the sending result in the new tab. */ }
+    }
     [nameInput, phoneInput, emailInput, messageInput].forEach((input) => {
       input.addEventListener('input', () => input.setCustomValidity(''));
     });
-    form.addEventListener('input', () => {
-      if (!sending) clearFeedback();
-    });
+    form.addEventListener('input', allowEditing);
     form.addEventListener('reset', () => {
       [nameInput, phoneInput, emailInput, messageInput].forEach((input) => input.setCustomValidity(''));
-      if (!sending) clearFeedback();
+      allowEditing();
       setTimeout(() => {
         if (select) select.value = topic;
         updateEnquiryDetails();
       }, 0);
     });
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      if (sending || !form.reportValidity()) return;
-      if (!text(nameInput.value)) {
-        nameInput.setCustomValidity('Please enter your name.');
-        nameInput.reportValidity();
+    form.addEventListener('formdata', (event) => {
+      const fields = event.formData;
+      fields.set('topic', Object.hasOwn(topics, select.value) ? topics[select.value][0] : topics.general[0]);
+      for (const key of ['name', 'phone', 'email', 'area', 'message']) {
+        const value = text(fields.get(key));
+        if (value) fields.set(key, value);
+        else fields.delete(key);
+      }
+    });
+    form.addEventListener('submit', (event) => {
+      if (sending || !form.reportValidity()) {
+        event.preventDefault();
         return;
       }
-      const replyPhone = text(phoneInput.value);
-      const replyEmail = text(emailInput.value);
-      if (!dialNumber(replyPhone)) {
-        phoneInput.setCustomValidity('Enter a valid phone number where we can reach you.');
-        phoneInput.reportValidity();
+      const checks = [
+        [nameInput, !text(nameInput.value), 'Please enter your name.'],
+        [phoneInput, !dialNumber(phoneInput.value), 'Enter a valid phone number where we can reach you.'],
+        [emailInput, text(emailInput.value) && !validEmail(text(emailInput.value)), 'Enter a valid email address, or leave this field empty.'],
+        [messageInput, !text(messageInput.value), 'Please write your message.'],
+      ];
+      for (const [input, invalid, message] of checks) {
+        if (!invalid) continue;
+        event.preventDefault();
+        input.setCustomValidity(message);
+        input.reportValidity();
         return;
       }
-      if (replyEmail && !validEmail(replyEmail)) {
-        emailInput.setCustomValidity('Enter a valid email address, or leave this field empty.');
-        emailInput.reportValidity();
-        return;
-      }
-      if (!text(messageInput.value)) {
-        messageInput.setCustomValidity('Please write your message.');
-        messageInput.reportValidity();
-        return;
-      }
-      const fields = new FormData(form);
       const address = text(config.enquiryEmail || config.email);
-      if (!validEmail(address) || text(fields.get('_honey'))) {
+      if (!validEmail(address) || text(form.elements.namedItem('_honey').value)) {
+        event.preventDefault();
         showStatus('This message could not be sent. Please contact our team by WhatsApp, email, or phone.', 'error');
         fallback.hidden = false;
         return;
       }
-      const selected = fields.get('topic');
-      const label = Object.hasOwn(topics, selected) ? topics[selected][0] : topics.general[0];
-      const organisation = text(config.organisationName) || 'God Is Able Help Children Uganda Ltd';
-      const payload = {
-        name: text(nameInput.value),
-        phone: replyPhone,
-        topic: label,
-        message: text(messageInput.value),
-        contact_permission: 'Yes',
-        _subject: label + ' — ' + organisation,
-        _url: text(config.enquiryFormUrl) || 'https://jovia0087-bot.github.io/god-is-able-children-website/contact.html',
-        _template: 'table',
-        _captcha: 'false',
-        _honey: '',
-      };
-      if (replyEmail) payload.email = replyEmail;
-      const area = text(areaInput.value);
-      if (area) payload.area = area;
+      const label = Object.hasOwn(topics, select.value) ? topics[select.value][0] : topics.general[0];
+      form.action = `https://formsubmit.co/${address}`;
+      form.elements.namedItem('_subject').value = label + ' — ' + (text(config.organisationName) || 'God Is Able Help Children Uganda Ltd');
+      form.elements.namedItem('_url').value = text(config.enquiryFormUrl) || form.elements.namedItem('_url').defaultValue;
+      pendingReceipt = window.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      const next = new URL(confirmationUrl);
+      next.searchParams.set('receipt', pendingReceipt);
+      nextInput.value = next.href;
       sending = true;
-      fieldset.disabled = true;
-      fallback.hidden = true;
-      copyStatus.textContent = '';
-      submitButton.textContent = 'Sending…';
-      showStatus('Sending your message… This can take up to a minute.', 'sending');
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 60000);
-      try {
-        const response = await fetch(`https://formsubmit.co/ajax/${address}`, {
-          method: 'POST',
-          credentials: 'omit',
-          headers: { 'Accept': 'application/json' },
-          // Use normal form encoding so cross-origin sending needs no JSON preflight.
-          body: new URLSearchParams(payload),
-          signal: controller.signal,
-        });
-        if (response.status === 429) {
-          showStatus('The email service is busy. Please wait before trying again, or contact our team directly. Your details are still here.', 'error');
-          fallback.hidden = false;
-          return;
-        }
-        const result = await response.json();
-        if (/needs activation|activation required/i.test(String(result.message || ''))) {
-          showStatus('Email delivery needs attention from our team. Please use WhatsApp, phone, or your email app for now. Your details are still here.', 'error');
-          fallback.hidden = false;
-          return;
-        }
-        if (!response.ok || !(result.success === true || result.success === 'true')) {
-          throw new Error('Delivery not confirmed');
-        }
-        form.reset();
-        showStatus('Thank you. Your message has been submitted to our team.', 'success');
-      } catch (error) {
-        const message = error.name === 'AbortError'
-          ? 'The email service is taking too long to respond. We can’t confirm delivery. Your details are still here; please contact our team directly.'
-          : 'We couldn’t confirm delivery. Your details are still here. Check your connection or contact our team directly.';
-        showStatus(message, 'error');
-        fallback.hidden = false;
-      } finally {
-        clearTimeout(timeout);
-        sending = false;
-        fieldset.disabled = false;
-        submitButton.textContent = 'Send message';
-      }
+      showStatus('Check the new tab for the sending result. Your details remain here until confirmation returns.', 'sending');
+      fallback.hidden = false;
+      // Let the browser submit all enabled fields. Never disable the fieldset.
+      setTimeout(() => {
+        if (!sending) return;
+        submitButton.disabled = true;
+        submitButton.textContent = 'Check the confirmation tab';
+      }, 0);
+    });
+    fallback.querySelector('.edit-message').addEventListener('click', () => {
+      allowEditing();
+      nameInput.focus();
     });
     fallback.querySelector('.copy-message').addEventListener('click', async () => {
       const message = [
@@ -267,7 +255,5 @@
         copyStatus.textContent = 'Select and copy your message above, then paste it into WhatsApp or an email.';
       }
     });
-    fieldset.disabled = false;
-    submitButton.hidden = false;
   }
 })();
